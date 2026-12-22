@@ -1,10 +1,9 @@
-
 import httpx
 
 from mcp.server.auth.provider import AccessToken
 
 COMMERCE_API_URL = "http://127.0.0.1:8000"
-MCP_RESOURCE_URL = "http://127.0.0.1:8001/mcp"
+from mcp_server.public_urls import MCP_RESOURCE_URL
 
 
 class TwiggyTokenVerifier:

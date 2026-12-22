@@ -28,6 +28,8 @@ TTL = 8 * 3600
 MAX_SESSIONS = 500
 app = FastAPI(title="Twiggy Genie Web")
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
+from web.mcp_gateway import router as public_mcp_router
+app.include_router(public_mcp_router)
 
 City = Literal["Bengaluru","Mumbai","Delhi","Hyderabad","Chennai","Pune"]
 Diet = Literal["veg","nonveg","jain","eggetarian"]
@@ -146,7 +148,7 @@ async def index():
 
 @app.get("/health")
 async def health():
-    return {"status":"healthy", "mode":"mock", "revision":"speed-v1"}
+    return {"status":"healthy", "mode":"mock", "revision":"public-mcp-v1"}
 
 
 @app.post("/api/session")
