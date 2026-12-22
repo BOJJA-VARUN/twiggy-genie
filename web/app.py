@@ -289,6 +289,14 @@ def line(event):
 async def chat(body: ChatRequest, request: Request):
     s = current(request)
     message = body.message.strip()
+
+    message = re.sub(
+        r"\b(?:biriyani|biriani|briyani|biryaani)\b",
+        "biryani",
+        message,
+        flags=re.IGNORECASE
+    )
+
     if not message:
         raise HTTPException(422, "Enter a message.")
     if s.busy:
