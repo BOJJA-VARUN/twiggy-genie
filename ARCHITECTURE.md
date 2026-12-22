@@ -157,3 +157,17 @@ general-purpose language model.
 
 The delivery system is a simulation rather than an
 integration with real restaurants or delivery services.
+
+## Bonus Architecture
+
+The web layer implements browser speech recognition and synthesis,
+Hinglish normalization, temporary shared group-cart invitations,
+and contextual meal suggestions. Group guests can add compatible
+dishes but cannot confirm orders or access private customer details.
+
+All group cart changes reuse authenticated commerce validation.
+Weather lookup is optional and falls back to time-based suggestions
+when unavailable.
+
+See BONUS_FEATURES.md for further details.
+

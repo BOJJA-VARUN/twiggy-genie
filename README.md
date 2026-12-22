@@ -104,3 +104,21 @@ See DEPLOYMENT.md for cloud deployment instructions.
 ## Author
 
 Bojja Varun
+
+## Bonus Features
+
+- Voice ordering with speech recognition and text-to-speech.
+- Hey Genie wake phrase with manual confirmation.
+- Hinglish ordering with deterministic phrase normalization.
+- Shared group carts with expiring invitation links.
+- Time-based meal suggestions and optional weather recommendations.
+- Host-only checkout and server-side dietary and budget validation.
+
+See BONUS_FEATURES.md for implementation details and testing instructions.
+
+## Public MCP Endpoint
+
+https://twiggy-genie-b40c.onrender.com/mcp
+
+Bearer authentication is required. See MCP_PUBLIC.md for connection instructions.
+
