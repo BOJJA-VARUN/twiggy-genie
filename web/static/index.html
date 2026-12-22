@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Twiggy Genie — Food for your mood</title>
+<link rel="stylesheet" href="/static/style.css"></head>
+<body>
+<header>
+  <a href="/" class="brand"><span class="logo">✳</span><span>Twiggy<span class="brand-accent">Genie</span></span></a>
+  <div class="demo"><span class="dot"></span> Mock demo · No real purchases</div>
+  <button id="profileButton" class="secondary">Edit profile</button>
+</header>
+<main>
+  <aside class="left panel">
+    <p class="eyebrow">YOUR PREFERENCES</p>
+    <div id="profileSummary" class="profile-summary">Start a demo session to personalize Genie.</div>
+    <hr>
+    <h3>Try a request</h3>
+    <button class="suggestion" data-message="Order something spicy under 300 that arrives in 30 minutes">🌶️ <span>Spicy under ₹300<small>Ready in 30 minutes</small></span></button>
+    <button class="suggestion" data-message="Get me a light Jain lunch">🥗 <span>Light Jain lunch<small>Find compatible dishes</small></span></button>
+    <button class="suggestion" data-message="A dessert under 150">🍮 <span>Dessert under ₹150<small>Something sweet</small></span></button>
+    <hr>
+    <p class="muted small">Your diet and listed allergens are checked against the demo catalog. Delivery estimates and partner locations are simulated.</p>
+  </aside>
+  <section class="chat panel">
+    <div class="chat-head"><div class="avatar">✳</div><div><h2>Genie</h2><p>Food ordering assistant</p></div><span class="live"><span class="dot"></span> Ready</span></div>
+    <div id="messages" aria-live="polite" class="messages">
+      <div class="welcome"><div class="hero-symbol">✳</div><h1>What are you craving?</h1><p>Tell me your mood, budget or dietary preferences. I'll find options and ask before placing an order.</p></div>
+    </div>
+    <div id="phase" class="phase" role="status" hidden></div>
+    <div id="confirmation" class="confirmation" hidden>
+      <span>Review the latest preview before confirming.</span><button id="yes">Confirm</button><button id="no" class="secondary">Reject</button>
+    </div>
+    <form id="chatForm" class="composer">
+      <button id="mic" type="button" class="secondary mic" title="Dictate your message" aria-label="Dictate your message" aria-pressed="false">🎙</button>
+      <textarea id="message" rows="1" maxlength="2000" placeholder="Ask Genie anything about your next meal…" aria-label="Chat message" required></textarea>
+      <button id="send" type="submit" title="Send message" aria-label="Send message">↑</button>
+    </form>
+    <div id="voiceStatus" class="voice-status" role="status">Click the microphone and say: Hey Genie, order something spicy.</div>
+    <div class="voice-controls"><label><input id="wakeMode" type="checkbox"> Listen for “Hey Genie”</label><label><input id="speakReplies" type="checkbox"> Read replies aloud</label><button id="stopSpeech" type="button" class="secondary" hidden>Stop reading</button></div>
+    <div class="chat-note">No order is placed without your explicit confirmation. Browser speech processing may use an online service.</div>
+  </section>
+  <aside class="right panel">
+    <div class="section-head"><h2>Your cart</h2><span id="cartCount" class="count">0</span></div>
+    <div id="cart" class="empty">Your cart is empty.</div>
+    <div class="total"><span>Total</span><strong id="total">₹0.00</strong></div>
+    <div id="budgetNote" class="muted small"></div>
+    <div class="cart-actions"><button id="preview" class="primary">Preview order</button><button id="clear" class="secondary">Clear cart</button></div>
+    <hr>
+    <div class="section-head"><h2>Delivery</h2></div>
+    <div id="tracking" class="empty">Your latest simulated order appears here.</div>
+    <hr>
+    <div class="section-head"><h2>Order contacts</h2></div>
+    <div id="orderContacts" class="empty">Restaurant and delivery partner contacts will appear here after ordering.</div>
+    <hr>
+    <details open class="trace"><summary>MCP activity</summary><div id="tools" class="muted small">Tool activity appears here as Genie works.</div></details>
+  </aside>
+</main>
+<dialog id="profileDialog">
+  <form id="profileForm">
+    <h2>Set your preferences</h2><p class="muted">Start an isolated test session using the Twiggy catalog.</p>
+    <label>City<select id="city"><option>Bengaluru</option><option>Mumbai</option><option>Delhi</option><option>Hyderabad</option><option>Chennai</option><option>Pune</option></select></label>
+    <label>Diet<select id="diet"><option value="veg">Vegetarian</option><option value="nonveg">Non-vegetarian</option><option value="jain">Jain</option><option value="eggetarian">Eggetarian</option></select></label>
+    <label>Maximum order budget (₹)<input id="budget" type="number" min="1" max="100000" value="500" required></label>
+    <fieldset><legend>Exclude allergens</legend><div class="allergens" id="allergens"></div></fieldset>
+    <p class="muted small">Changing preferences starts a new demo session. Existing chat and cart will no longer be displayed.</p>
+    <p id="profileError" class="error" role="alert"></p>
+    <button type="submit" id="start" class="primary">Start session</button><button type="button" id="closeProfile" class="secondary" hidden>Cancel</button>
+  </form>
+</dialog>
+<dialog id="contactDialog">
+  <form id="contactForm">
+    <h2 id="contactTitle">Contact</h2>
+    <p class="muted small">Demo only. No real call, email or message will be sent.</p>
+    <p id="contactDetails"></p>
+    <label>Your message <textarea id="contactMessage" maxlength="500" rows="3" required placeholder="Can you share the order status?"></textarea></label>
+    <p id="contactFeedback" role="status" class="small"></p>
+    <button id="contactSend" type="submit">Simulate message</button>
+    <button id="contactClose" type="button" class="secondary">Close</button>
+  </form>
+</dialog>
+<script src="/static/app.js" defer></script>
+</body></html>
