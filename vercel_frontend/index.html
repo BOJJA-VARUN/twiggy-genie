@@ -2,7 +2,7 @@
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Twiggy Genie — Food for your mood</title>
-<link rel="stylesheet" href="/static/style.css?v=budget-fix-v3"></head>
+<link rel="stylesheet" href="/static/style.css?v=speed-v1"></head>
 <body>
 <header>
   <a href="/" class="brand"><span class="logo">✳</span><span>Twiggy<span class="brand-accent">Genie</span></span></a>
@@ -48,7 +48,7 @@
     <div class="section-head"><h2>Your cart</h2><span id="cartCount" class="count">0</span></div>
     <div id="cart" class="empty">Your cart is empty.</div>
     <div class="total"><span>Total</span><strong id="total">₹0.00</strong></div>
-    <div id="budgetNote" class="muted small"></div><p id="cartFeedback" role="status" class="small"></p>
+    <div id="budgetNote" class="muted small"></div><div class="customer-box"><div id="customerSummary" class="small muted">Add demo contact details at checkout.</div><button id="editCustomer" class="secondary" type="button">Customer details</button></div><p id="cartFeedback" role="status" class="small"></p>
     <div class="cart-actions"><button id="preview" class="primary">Preview order</button><button id="clear" class="secondary">Clear cart</button></div>
     <hr>
     <div class="section-head"><h2>Delivery</h2></div>
@@ -84,5 +84,19 @@
   </form>
 </dialog>
 <dialog id="checkoutDialog"><div class="checkout-head"><h2>Review your order</h2><button id="checkoutClose" class="secondary" aria-label="Close checkout">✕</button></div><div id="checkoutDetails"></div><p class="muted small">Simulated delivery and payment. No real purchase is made.</p><p id="checkoutFeedback" role="status"></p><button id="checkoutYes">Confirm order</button><button id="checkoutNo" class="secondary">Not now</button></dialog>
-<script src="/static/app.js?v=budget-fix-v3" defer></script>
+<dialog id="guestDialog">
+<form id="guestForm">
+<h2>Delivery details</h2><p class="muted">Continue as a guest. No account or OTP required.</p>
+<p class="small muted">Competition demo only: use fictional details. No real calls, delivery or messages. Details are kept in your temporary session.</p>
+<button id="sampleCustomer" type="button" class="secondary">Use sample customer</button>
+<label>Customer name<input id="guestName" required minlength="2" maxlength="80" autocomplete="off" placeholder="Demo Customer"></label>
+<label>Mobile number<input id="guestPhone" type="tel" required pattern="[0-9]{10}" maxlength="10" inputmode="numeric" autocomplete="off" placeholder="10-digit demo number"></label>
+<label>Demo delivery address<textarea id="guestAddress" required minlength="5" maxlength="240" autocomplete="off" rows="3" placeholder="Demo address in your selected city"></textarea></label>
+<p id="guestCity" class="small muted"></p>
+<p class="small muted">The text address is for the simulated order receipt; route and ETA still use the selected city's approximate location.</p>
+<p id="guestFeedback" role="alert" class="error"></p>
+<button id="saveGuest" type="submit">Save and continue</button>
+<button id="closeGuest" class="secondary" type="button">Cancel</button>
+</form></dialog>
+<script src="/static/app.js?v=speed-v1" defer></script>
 </body></html>

@@ -25,7 +25,7 @@ header{position:sticky;top:0;z-index:5;max-width:none;box-shadow:0 2px 12px #1e3
 main.browse-mode{grid-template-columns:minmax(0,1fr) 315px;max-width:1360px;gap:26px;margin-top:32px}
 .browse-mode>.left,.browse-mode>.chat,.genie-mode>.browse{display:none}
 .browse{min-width:0}.food-hero{display:grid;grid-template-columns:1.2fr 1fr;min-height:252px;background:#e5ebd8;border-radius:24px;overflow:hidden;margin-bottom:34px;isolation:isolate}.food-hero>div:first-child{padding:32px;position:relative;z-index:1}.food-hero h1{font-family:Georgia,serif;font-weight:500;font-size:clamp(32px,4vw,56px);line-height:.98;letter-spacing:-1.9px;margin:10px 0 15px;color:#1e422f}.food-hero p:not(.hero-kicker){color:#526c5a;max-width:320px;line-height:1.6;margin-bottom:19px}.hero-kicker{font-size:11px;font-weight:800;letter-spacing:2px;color:#597160;margin:0}.hero-food{height:100%;border-radius:0!important;min-width:0;background-size:300% 300%;background-position:0 0}
-.food-photo{background-image:url('/static/cuisine-photos.png');background-size:300% 300%;background-repeat:no-repeat;background-color:#e6d5bc;border-radius:13px;position:relative}
+.food-photo{background-image:url('/static/cuisine-photos-v1.webp');background-size:300% 300%;background-repeat:no-repeat;background-color:#e6d5bc;border-radius:13px;position:relative}
 .food-photo[data-food=biryani]{background-position:0 0}.food-photo[data-food=south]{background-position:50% 0}.food-photo[data-food=north]{background-position:100% 0}.food-photo[data-food=chinese]{background-position:0 50%}.food-photo[data-food=street]{background-position:50% 50%}.food-photo[data-food=dessert]{background-position:100% 50%}.food-photo[data-food=healthy]{background-position:0 100%}.food-photo[data-food=seafood]{background-position:50% 100%}.food-photo[data-food=mixed]{background-position:100% 100%}
 .browse-heading{display:flex;align-items:end;justify-content:space-between;gap:15px;margin-bottom:12px}.browse-heading h2{font-size:26px;letter-spacing:-.7px;margin-bottom:6px}.browse-heading p{margin:0}
 #restaurantSearch,#menuSearch{border:1px solid #d9ded3;border-radius:12px;padding:12px 15px;background:white;min-width:0;max-width:100%;color:var(--ink)}
@@ -47,3 +47,8 @@ main.browse-mode{grid-template-columns:minmax(0,1fr) 315px;max-width:1360px;gap:
 #budgetSettings{margin:12px 0;padding:10px 12px;border:1px solid var(--line);border-radius:9px}
 #budgetSettings summary{cursor:pointer;font-weight:650;color:var(--green)}
 #budgetSettings p{margin:0}
+
+.customer-box{margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:12px;background:#f7faf5;overflow-wrap:anywhere}
+.customer-box button{margin-top:9px;font-size:12px}
+#guestAddress{width:100%;border:1px solid #d4d9ce;border-radius:8px;padding:10px;resize:vertical;display:block;margin-top:6px}
+#guestForm button{margin:5px 4px 0 0}

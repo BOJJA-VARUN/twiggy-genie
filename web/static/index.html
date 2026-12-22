@@ -2,14 +2,19 @@
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Twiggy Genie — Food for your mood</title>
-<link rel="stylesheet" href="/static/style.css"></head>
+<link rel="stylesheet" href="/static/style.css?v=speed-v1"></head>
 <body>
 <header>
   <a href="/" class="brand"><span class="logo">✳</span><span>Twiggy<span class="brand-accent">Genie</span></span></a>
-  <div class="demo"><span class="dot"></span> Mock demo · No real purchases</div>
+  <nav class="top-nav" aria-label="Main navigation"><button id="browseTab" class="nav-tab active">Discover</button><button id="genieTab" class="nav-tab">✳ Ask Genie</button><button id="cartTab" class="nav-tab">Cart <span id="navCount">0</span></button></nav><div class="demo"><span class="dot"></span> Mock demo · No real purchases</div>
   <button id="profileButton" class="secondary">Edit profile</button>
 </header>
-<main>
+<main id="workspace" class="browse-mode">
+<section id="browse" class="browse">
+<div class="food-hero"><div><p class="hero-kicker">YOUR NEXT MEAL</p><h1>Find your<br>kind of delicious.</h1><p>Explore local restaurants or let Genie find food for your mood.</p><button id="heroGenie">✳ &nbsp; Ask Genie</button></div><div class="hero-food food-photo" data-food="biryani" role="img" aria-label="Illustrative biryani dish"></div></div>
+<div id="restaurantList"><div class="browse-heading"><div><h2>Explore restaurants</h2><p id="browseCity" class="muted small">Select your delivery city to get started.</p></div><input id="restaurantSearch" type="search" placeholder="Search restaurants or cuisines" aria-label="Search restaurants or cuisines"></div><div id="cuisines" class="cuisine-tabs"></div><p id="browseStatus" class="muted" role="status"></p><div id="restaurantCards" class="restaurant-grid"></div></div>
+<div id="menuView" hidden><button id="backRestaurants" class="secondary">← All restaurants</button><div id="restaurantHeading" class="menu-heading"></div><p class="small muted">Only dishes compatible with your selected diet and listed allergens are shown. Images are illustrative.</p><input id="menuSearch" type="search" placeholder="Search this menu" aria-label="Search menu"><div id="menuCards" class="menu-grid"></div></div>
+</section>
   <aside class="left panel">
     <p class="eyebrow">YOUR PREFERENCES</p>
     <div id="profileSummary" class="profile-summary">Start a demo session to personalize Genie.</div>
@@ -39,11 +44,11 @@
     <div class="voice-controls"><label><input id="wakeMode" type="checkbox"> Listen for “Hey Genie”</label><label><input id="speakReplies" type="checkbox"> Read replies aloud</label><button id="stopSpeech" type="button" class="secondary" hidden>Stop reading</button></div>
     <div class="chat-note">No order is placed without your explicit confirmation. Browser speech processing may use an online service.</div>
   </section>
-  <aside class="right panel">
+  <aside class="right panel" id="cartPanel">
     <div class="section-head"><h2>Your cart</h2><span id="cartCount" class="count">0</span></div>
     <div id="cart" class="empty">Your cart is empty.</div>
     <div class="total"><span>Total</span><strong id="total">₹0.00</strong></div>
-    <div id="budgetNote" class="muted small"></div>
+    <div id="budgetNote" class="muted small"></div><div class="customer-box"><div id="customerSummary" class="small muted">Add demo contact details at checkout.</div><button id="editCustomer" class="secondary" type="button">Customer details</button></div><p id="cartFeedback" role="status" class="small"></p>
     <div class="cart-actions"><button id="preview" class="primary">Preview order</button><button id="clear" class="secondary">Clear cart</button></div>
     <hr>
     <div class="section-head"><h2>Delivery</h2></div>
@@ -60,11 +65,11 @@
     <h2>Set your preferences</h2><p class="muted">Start an isolated test session using the Twiggy catalog.</p>
     <label>City<select id="city"><option>Bengaluru</option><option>Mumbai</option><option>Delhi</option><option>Hyderabad</option><option>Chennai</option><option>Pune</option></select></label>
     <label>Diet<select id="diet"><option value="veg">Vegetarian</option><option value="nonveg">Non-vegetarian</option><option value="jain">Jain</option><option value="eggetarian">Eggetarian</option></select></label>
-    <label>Maximum order budget (₹)<input id="budget" type="number" min="1" max="100000" value="500" required></label>
+    <details id="budgetSettings"><summary>Set a spending limit (optional)</summary><label>Maximum order budget (₹)<input id="budget" type="number" min="1" max="100000" step="1" placeholder="No budget filter"></label><p class="muted small">Leave empty to browse compatible nearby restaurants.</p></details>
     <fieldset><legend>Exclude allergens</legend><div class="allergens" id="allergens"></div></fieldset>
     <p class="muted small">Changing preferences starts a new demo session. Existing chat and cart will no longer be displayed.</p>
     <p id="profileError" class="error" role="alert"></p>
-    <button type="submit" id="start" class="primary">Start session</button><button type="button" id="closeProfile" class="secondary" hidden>Cancel</button>
+    <button type="submit" id="start" class="primary">Browse restaurants</button><button type="button" id="closeProfile" class="secondary" hidden>Cancel</button>
   </form>
 </dialog>
 <dialog id="contactDialog">
@@ -78,5 +83,20 @@
     <button id="contactClose" type="button" class="secondary">Close</button>
   </form>
 </dialog>
-<script src="/static/app.js" defer></script>
+<dialog id="checkoutDialog"><div class="checkout-head"><h2>Review your order</h2><button id="checkoutClose" class="secondary" aria-label="Close checkout">✕</button></div><div id="checkoutDetails"></div><p class="muted small">Simulated delivery and payment. No real purchase is made.</p><p id="checkoutFeedback" role="status"></p><button id="checkoutYes">Confirm order</button><button id="checkoutNo" class="secondary">Not now</button></dialog>
+<dialog id="guestDialog">
+<form id="guestForm">
+<h2>Delivery details</h2><p class="muted">Continue as a guest. No account or OTP required.</p>
+<p class="small muted">Competition demo only: use fictional details. No real calls, delivery or messages. Details are kept in your temporary session.</p>
+<button id="sampleCustomer" type="button" class="secondary">Use sample customer</button>
+<label>Customer name<input id="guestName" required minlength="2" maxlength="80" autocomplete="off" placeholder="Demo Customer"></label>
+<label>Mobile number<input id="guestPhone" type="tel" required pattern="[0-9]{10}" maxlength="10" inputmode="numeric" autocomplete="off" placeholder="10-digit demo number"></label>
+<label>Demo delivery address<textarea id="guestAddress" required minlength="5" maxlength="240" autocomplete="off" rows="3" placeholder="Demo address in your selected city"></textarea></label>
+<p id="guestCity" class="small muted"></p>
+<p class="small muted">The text address is for the simulated order receipt; route and ETA still use the selected city's approximate location.</p>
+<p id="guestFeedback" role="alert" class="error"></p>
+<button id="saveGuest" type="submit">Save and continue</button>
+<button id="closeGuest" class="secondary" type="button">Cancel</button>
+</form></dialog>
+<script src="/static/app.js?v=speed-v1" defer></script>
 </body></html>
