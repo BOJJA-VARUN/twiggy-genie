@@ -52,3 +52,13 @@ main.browse-mode{grid-template-columns:minmax(0,1fr) 315px;max-width:1360px;gap:
 .customer-box button{margin-top:9px;font-size:12px}
 #guestAddress{width:100%;border:1px solid #d4d9ce;border-radius:8px;padding:10px;resize:vertical;display:block;margin-top:6px}
 #guestForm button{margin:5px 4px 0 0}
+
+.bonus-box{padding:16px;border:1px solid #e5e7df;border-radius:14px;margin:14px 0;background:#fff}
+.bonus-box h3{margin:0 0 8px;font-size:1rem}
+.bonus-actions{display:flex;flex-wrap:wrap;gap:8px}
+.bonus-box input{width:100%;margin:8px 0}
+.group-page{display:block;max-width:960px;margin:24px auto;padding:0 18px}
+.group-page .group-card{display:flex;gap:16px;align-items:center;justify-content:space-between;padding:12px;border-bottom:1px solid #e5e7df}
+.group-page .group-card p{margin:5px 0}
+.group-page select{width:100%;max-width:440px}
+.group-page button{flex-shrink:0}

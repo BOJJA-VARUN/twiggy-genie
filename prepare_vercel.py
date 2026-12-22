@@ -17,8 +17,9 @@ out = root / "vercel_frontend"
 (out/"static").mkdir(parents=True,exist_ok=True)
 source = root/"web"/"static"
 shutil.copy2(source/"index.html",out/"index.html")
-for name in ("app.js","style.css"):
-    shutil.copy2(source/name,out/"static"/name)
+for item in source.iterdir():
+    if item.is_file() and item.name != "index.html":
+        shutil.copy2(item,out/"static"/item.name)
 config = {"rewrites":[
     {"source":"/api/:path*","destination":url+"/api/:path*"},
     {"source":"/health","destination":url+"/health"}

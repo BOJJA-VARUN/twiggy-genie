@@ -2,6 +2,7 @@
 const $ = id => document.getElementById(id);
 let manualMode=false, cartItems=[], restaurantRecords=[], menuRecords=[], selectedRestaurant=null, cuisineFilter="All", browseVersion=0;
 let customer=null, guestNext=null;
+let groupActive=false, groupCode=null;
 let orderActive=false, refreshQueued=false, cartSignature=null;
 const menuCache=new Map(), MENU_TTL=30000;
 let profile = null, busy = false, pending = false, pollRunning = false, revision = 0;
@@ -38,7 +39,7 @@ function message(role, text) {
 }
 function setupProfile(p) {
   profile=p;
-  orderActive=false;cartSignature=null;menuCache.clear();
+  orderActive=false;renderGroup(null);cartSignature=null;menuCache.clear();
   const box=$("profileSummary"); box.replaceChildren();
   box.append(el("strong",p.city),el("div",p.budget_enabled===false?"Budget: Not set":"Budget: "+money(p.budget)));
   box.append(el("span",({veg:"Vegetarian",nonveg:"Non-vegetarian",jain:"Jain",eggetarian:"Eggetarian"})[p.diet]||p.diet,"tag diet-"+(p.diet==="nonveg"?"nonveg":p.diet==="eggetarian"?"egg":"veg")));
@@ -46,7 +47,7 @@ function setupProfile(p) {
   for(const a of p.allergens) box.append(el("span",a.replaceAll("_"," "),"tag"));
   $("city").value=p.city; $("diet").value=p.diet; $("budget").value=p.budget_enabled===false?"":p.budget; $("budgetSettings").open=p.budget_enabled!==false;
   $("allergens").querySelectorAll("input").forEach(input=>input.checked=p.allergens.includes(input.value));
-  $("browseCity").textContent=p.city+" · "+p.diet+(p.budget_enabled===false?" · Nearby restaurants":" · Budget "+money(p.budget)); loadRestaurants();
+  $("browseCity").textContent=p.city+" · "+p.diet+(p.budget_enabled===false?" · Nearby restaurants":" · Budget "+money(p.budget)); loadRestaurants(); loadSuggestions(p);
 }
 function controls() {
   $("send").disabled=busy||!profile;
@@ -55,7 +56,9 @@ function controls() {
   for(const b of document.querySelectorAll(".suggestion,.option,#preview,#clear,#yes,#no,#cancelOrder")) b.disabled=busy||!profile||b.dataset.expired==="1";
   $("confirmation").hidden=!pending;
   document.querySelectorAll(".browse-action,.qty-button,#checkoutYes,#checkoutNo").forEach(b=>b.disabled=busy||!profile);
-  $("preview").disabled=busy||!profile||!cartItems.length;
+  $("preview").disabled=busy||!profile||!cartItems.length||groupActive;
+  $("groupStart").disabled=busy||!profile||pending;
+  $("groupClose").disabled=busy||!profile;
   $("clear").disabled=busy||!profile||!cartItems.length;
 
   $("mic").disabled=busy||!profile||!SpeechRecognitionAPI;
@@ -92,6 +95,7 @@ function options(data) {
   });$("messages").append(box);controls();scroll();
 }
 function renderState(s) {
+  if("group" in s)renderGroup(s.group);
   const c=s.cart||{}, items=c.items||[];
   manualMode=Boolean(s.manual_mode); cartItems=items;
   const signature=JSON.stringify([manualMode,items]);
@@ -151,6 +155,7 @@ async function refresh(){
 async function send(text){
   text=wakeCommand(text).command;if(!text||busy)return;
   if(!profile){$("profileDialog").showModal();return;}
+  if(groupActive){showMode("genie");message("assistant","Close group sharing in your cart before chatting with Genie.");return;}
   if(manualMode){message("assistant","Complete or clear your Browse cart before using Genie chat. Your cart is unchanged.");return;}
   showMode("genie");
   if(pending&&!customer&&/^(yes|confirm|place (my |the )?order|proceed|sure)\b/i.test(text)){openGuest("genie");return;}
@@ -180,7 +185,7 @@ async function send(text){
 // Optional wake phrase. Keep the accepted command separate from the name.
 function wakeCommand(text){
   const value=String(text).trim();
-  const match=value.match(/^(?:hey|hi|hello)[,\s]+(?:genie|jeannie|jenny|geni|jini)(?=[\s,.!?:;]|$)[\s,.!?:;]*/i);
+  const match=value.match(/^(?:(?:hey|hi|hello)[,\s]+(?:genie|jeannie|jenny|geni|jini)|(?:हे|हाय)\s+(?:जीनी|जिनी))(?=[\s,.!?:;]|$)[\s,.!?:;]*/i);
   return {matched:Boolean(match),command:match?value.slice(match[0].length).trim():value};
 }
 function normalizeVoice(text){
@@ -218,7 +223,7 @@ function startVoice(){
   const draft=$("message").value.trim();
   const wakeMode=$("wakeMode").checked;
   let armed=false, accepted=false, hadError=false;
-  r.lang="en-IN";r.continuous=wakeMode;r.interimResults=false;r.maxAlternatives=1;
+  r.lang=$("voiceLanguage").value;r.continuous=wakeMode;r.interimResults=false;r.maxAlternatives=1;
   micState(true);
   $("voiceStatus").textContent="Requesting microphone access…";
   r.onstart=()=>{if(activeRecognition===r)$("voiceStatus").textContent=wakeMode?"Listening for Hey Genie…":"Listening… say Hey Genie, then your command.";};
@@ -349,10 +354,10 @@ $("profileForm").addEventListener("submit",async e=>{
 });
 (async()=>{controls();try{const s=await(await request("/api/session")).json();setupProfile(s.profile);renderCustomer(s.customer||null);
  if(s.history.length){$("messages").replaceChildren();for(const h of s.history)message(h.role==="user"?"user":"assistant",h.content);}
- setPending(s.confirmation_pending);refresh();
+ renderGroup(s.group);setPending(s.confirmation_pending);refresh();
 }catch(e){$("profileDialog").showModal();}controls();})();
-setInterval(()=>{if(orderActive&&!document.hidden&&!busy&&!pollRunning)refresh();},5000);
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&orderActive)refresh();});
+setInterval(()=>{if((orderActive||groupActive)&&!document.hidden&&!busy&&!pollRunning)refresh();},5000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&(orderActive||groupActive))refresh();});
 
 // Restaurant-first screens use real catalog data (not generated dish prices).
 const cuisineArt={"Biryani":"biryani","South Indian":"south","North Indian":"north","Chinese":"chinese","Street Food":"street","Desserts":"dessert","Healthy":"healthy","Seafood":"seafood"};
@@ -552,3 +557,37 @@ $("guestForm").addEventListener("submit",async e=>{
   finally{$("saveGuest").disabled=false;setBusy(false);}
   if(saved&&next==="manual")manualPreview();
 });
+
+function renderGroup(group){
+  groupActive=Boolean(group?.code);groupCode=group?.code||null;
+  $("groupStart").hidden=groupActive;$("groupControls").hidden=!groupActive;
+  $("groupLink").value=groupActive?location.origin+"/static/group.html#"+groupCode:"";
+  $("groupHint").textContent=groupActive?"Sharing is active. Close sharing before previewing your order.":"Invite friends to add dishes to this cart. Only you can check out.";
+}
+async function groupAction(path){
+  if(busy||!profile)return;
+  revision++;setBusy(true);$("groupFeedback").textContent="";
+  try{
+    const data=await(await request(path,{method:"POST"})).json();
+    renderGroup(data.closed?null:data);
+    $("groupFeedback").textContent=data.closed?"Sharing closed. You can now check out.":"Invite created. Valid for up to 2 hours.";
+  }catch(e){$("groupFeedback").textContent=e.message;}
+  finally{setBusy(false);refresh();}
+}
+$("groupStart").onclick=()=>groupAction("/api/group/create");
+$("groupClose").onclick=()=>groupAction("/api/group/close");
+$("groupCopy").onclick=async()=>{
+  try{await navigator.clipboard.writeText($("groupLink").value);$("groupFeedback").textContent="Link copied.";}
+  catch(e){$("groupLink").select();$("groupFeedback").textContent="Copy the selected link manually.";}
+};
+async function loadSuggestions(p){
+  $("contextBox").hidden=false;$("contextStatus").textContent="Finding meal ideas…";$("contextSuggestions").replaceChildren();
+  try{
+    const r=await(await request("/api/bonus/suggestions")).json();
+    if(profile!==p)return;
+    $("contextStatus").textContent=r.city+" · "+r.local_time+" IST"+(r.weather?" · "+r.weather.temperature_c+"°C · "+r.weather.source:" · Weather unavailable; time-based suggestions");
+    for(const idea of r.suggestions){
+      const b=el("button",idea.title,"secondary");b.onclick=()=>send(idea.prompt);$("contextSuggestions").append(b);
+    }
+  }catch(e){if(profile===p)$("contextStatus").textContent="Meal ideas temporarily unavailable.";}
+}

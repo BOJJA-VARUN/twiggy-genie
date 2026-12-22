@@ -20,6 +20,7 @@ os.environ["AGENT_MODE"] = "mock"
 from agent.config import COMMERCE_API_URL
 from agent.conversation import GenieConversation
 from agent.intent_engine import parse_intent
+from web.bonus import normalize_hinglish, context_suggestions, hinglish_reply
 from web.contact_service import order_contacts, contact_status_reply
 
 STATIC = Path(__file__).parent / "static"
@@ -98,10 +99,35 @@ class Session:
     order_customer: dict | None = None
     order_customer_id: str | None = None
     terminal_order: dict | None = None
+    group_code: str | None = None
+    group_expires: float = 0
+    hinglish_mode: bool = False
 
 
 sessions: dict[str, Session] = {}
 background_tasks = set()
+GROUP_TTL = 7200
+groups: dict[str, str] = {}
+
+def group_active(s):
+    return bool(s.group_code and s.group_expires > time.monotonic())
+
+def group_info(s):
+    return {"code":s.group_code,"expires_in_seconds":max(0,int(s.group_expires-time.monotonic()))} if group_active(s) else None
+
+def revoke_group(s):
+    groups.pop(s.group_code, None)
+    s.group_code = None
+    s.group_expires = 0
+
+def group_session(request):
+    code=request.headers.get("X-Group-Code","")
+    if not re.fullmatch(r"[A-Za-z0-9_-]{43}",code):
+        raise HTTPException(404,"Group invitation is invalid or expired.")
+    s=sessions.get(groups.get(code))
+    if not s or s.expires < time.monotonic() or not group_active(s) or s.group_code!=code:
+        raise HTTPException(404,"Group invitation is invalid or expired.")
+    return s,code
 
 
 def current(request: Request):
@@ -117,6 +143,7 @@ def purge():
     now = time.monotonic()
     for key in list(sessions):
         if not sessions[key].busy and sessions[key].expires < now:
+            revoke_group(sessions[key])
             sessions.pop(key, None)
 
 
@@ -134,7 +161,7 @@ async def same_origin(request: Request, call_next):
         if not direct and origin.rstrip("/") not in allowed:
             return Response("Origin not allowed", status_code=403)
     response = await call_next(request)
-    versioned_static = request.url.path == "/static/cuisine-photos-v1.webp" or (request.url.path in ("/static/style.css", "/static/app.js") and request.query_params.get("v") == "speed-v1")
+    versioned_static = request.url.path == "/static/cuisine-photos-v1.webp" or (request.url.path in ("/static/style.css", "/static/app.js") and request.query_params.get("v") == "bonus-v1")
     response.headers["Cache-Control"] = "public, max-age=86400" if versioned_static else "no-store"
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
@@ -148,7 +175,7 @@ async def index():
 
 @app.get("/health")
 async def health():
-    return {"status":"healthy", "mode":"mock", "revision":"public-mcp-v1"}
+    return {"status":"healthy", "mode":"mock", "revision":"bonus-v1"}
 
 
 @app.post("/api/session")
@@ -175,6 +202,7 @@ async def start(profile: Profile, request: Request, response: Response):
     key = secrets.token_urlsafe(32)
     sessions[key] = Session(session_profile, WebConversation(token))
     if old and old != key:
+        if old in sessions: revoke_group(sessions[old])
         sessions.pop(old, None)
     response.set_cookie(COOKIE, key, httponly=True, samesite="strict",
                         secure=os.getenv("TWIGGY_SECURE_COOKIE")=="1",
@@ -186,7 +214,7 @@ async def start(profile: Profile, request: Request, response: Response):
 async def session_info(request: Request):
     s = current(request)
     return {"profile":s.profile, "history":s.genie.history[-100:],
-            "confirmation_pending":s.genie.guard.is_active(), "manual_mode":s.manual_mode, "customer":s.customer}
+            "confirmation_pending":s.genie.guard.is_active(), "manual_mode":s.manual_mode, "customer":s.customer, "group":group_info(s)}
 
 
 async def snapshot(s: Session):
@@ -205,7 +233,7 @@ async def snapshot(s: Session):
                     s.terminal_order = order
     return {"cart":cart["data"], "order":order, "contacts":order_contacts(order),
             "order_customer":s.order_customer if order and s.order_customer_id==order.get("order_id") else None,
-            "confirmation_pending":s.genie.guard.is_active(), "manual_mode":s.manual_mode, "customer":s.customer}
+            "confirmation_pending":s.genie.guard.is_active(), "manual_mode":s.manual_mode, "customer":s.customer, "group":group_info(s)}
 
 
 @app.post("/api/customer")
@@ -265,8 +293,16 @@ async def chat(body: ChatRequest, request: Request):
         raise HTTPException(422, "Enter a message.")
     if s.busy:
         raise HTTPException(409, "A message is already being processed.")
+    if group_active(s):
+        raise HTTPException(409,"Close group sharing before using Genie chat.")
     if s.manual_mode:
         raise HTTPException(409, "Finish or clear your Browse cart before using Genie chat.")
+    message, hinglish, clarification = normalize_hinglish(message)
+    if hinglish: s.hinglish_mode = True
+    elif message.lower() not in ("yes","no","confirm","reject","1","2","3","4","5"): s.hinglish_mode = False
+    if clarification:
+        invalidate_browse(s)
+        return StreamingResponse(iter([line({"type":"reply","message":clarification,"confirmation_pending":False})]),media_type="application/x-ndjson")
     if s.genie.guard.is_active() and parse_intent(message).get("intent")=="confirm" and not s.customer:
         raise HTTPException(428,"Add demo customer details, then confirm again.")
     s.busy = True
@@ -281,7 +317,7 @@ async def chat(body: ChatRequest, request: Request):
                 s.order_customer = dict(s.customer)
                 s.order_customer_id = s.genie.last_order_id
             # Existing mock agent returns a completed answer, not model tokens.
-            await queue.put({"type":"reply", "message":result["message"],
+            await queue.put({"type":"reply", "message":hinglish_reply(result["message"]) if s.hinglish_mode else result["message"],
                              "data":result.get("data"),
                              "confirmation_pending":result.get("confirmation_pending", False)})
             try:
@@ -353,7 +389,9 @@ def public_dish(d):
 
 @app.get("/api/browse/restaurants")
 async def browse_restaurants(request: Request):
-    s = current(request)
+    return await restaurants_for(current(request))
+
+async def restaurants_for(s):
     budget_enabled = s.profile.get("budget_enabled", True)
     args = {"city":s.profile["city"],"open_only":True}
     if budget_enabled:
@@ -376,7 +414,9 @@ async def browse_restaurants(request: Request):
 
 @app.get("/api/browse/restaurants/{restaurant_id}")
 async def browse_menu(restaurant_id: str, request: Request):
-    s = current(request)
+    return await menu_for(current(request), restaurant_id)
+
+async def menu_for(s, restaurant_id):
     if not re.fullmatch(r"R[0-9]{3}", restaurant_id):
         raise HTTPException(404,"Restaurant not found.")
     result = await browse_tool(s,"get_menu",{"restaurant_id":restaurant_id})
@@ -407,12 +447,20 @@ def invalidate_browse(s):
 
 @app.post("/api/browse/cart")
 async def browse_cart(body: BrowseQuantity, request: Request):
-    s = current(request)
+    return await change_session_cart(current(request), body)
+
+async def change_session_cart(s, body, group_code=None):
     async with browse_lock(s):
+        if group_code and (not group_active(s) or s.group_code != group_code):
+            raise HTTPException(404,"Group invitation is invalid or expired.")
         cart = await browse_tool(s,"view_cart")
         if cart["items"] and not s.manual_mode:
             raise HTTPException(409,"Complete or clear the cart built by Genie before adding dishes here.")
         old = next((i for i in cart["items"] if i["dish_id"]==body.dish_id),None)
+        if group_code:
+            quantity = (int(old["quantity"]) if old else 0)+1
+            if quantity > 50: raise HTTPException(400,"Maximum quantity is 50.")
+            body = BrowseQuantity(dish_id=body.dish_id,quantity=quantity)
         if body.quantity == 0 and old is None:
             return await snapshot(s)
         # Validate authoritative menu, not any client-submitted price or dietary claim.
@@ -434,7 +482,11 @@ async def browse_cart(body: BrowseQuantity, request: Request):
         else:
             await browse_tool(s,"add_to_cart",{"dish_id":body.dish_id,"quantity":body.quantity})
         s.manual_mode = True
-        state = await snapshot(s)
+        if group_code:
+            # Guests need only a cart read, never tracking/contact details.
+            state = {"cart":await browse_tool(s,"view_cart")}
+        else:
+            state = await snapshot(s)
         s.manual_mode = bool(state["cart"]["items"])
         state["manual_mode"] = s.manual_mode
         state["browse_trace"] = s.browse_trace
@@ -453,6 +505,8 @@ async def browse_clear(request: Request):
 async def browse_preview(request: Request):
     s = current(request)
     async with browse_lock(s):
+        if group_active(s):
+            raise HTTPException(409,"Close group sharing before checkout.")
         if not s.manual_mode:
             raise HTTPException(409,"Use Genie to preview its cart, or add a dish through Browse.")
         invalidate_browse(s)
@@ -466,6 +520,8 @@ async def browse_preview(request: Request):
 async def browse_confirm(body: BrowseConfirm, request: Request):
     s = current(request)
     async with browse_lock(s):
+        if group_active(s):
+            raise HTTPException(409,"Close group sharing before checkout.")
         p = s.manual_preview
         if not s.manual_mode or not p:
             raise HTTPException(409,"Preview the order first.")
@@ -491,3 +547,66 @@ async def browse_reject(request: Request):
         s.manual_preview = None
         s.manual_first_yes = False
         return {"message":"Preview cancelled. No order placed."}
+
+# Group invitations are separate random, short-lived capabilities. They never
+# grant the host's cookie, bearer token, checkout or private order details.
+class GroupAdd(BaseModel):
+    dish_id: str = Field(pattern=r"^D[0-9]{4}$")
+
+@app.get("/api/bonus/suggestions")
+async def suggestions(request: Request):
+    return await context_suggestions(current(request).profile["city"])
+
+@app.post("/api/group/create")
+async def create_group(request: Request):
+    s=current(request)
+    async with browse_lock(s):
+        if group_active(s): return group_info(s)
+        if s.manual_preview or s.genie.guard.is_active():
+            raise HTTPException(409,"Reject or finish your pending preview before sharing.")
+        cart=await browse_tool(s,"view_cart")
+        if cart["items"] and not s.manual_mode:
+            raise HTTPException(409,"Clear or finish your Genie cart before sharing.")
+        revoke_group(s)
+        invalidate_browse(s)
+        s.group_code=secrets.token_urlsafe(32)
+        s.group_expires=time.monotonic()+GROUP_TTL
+        groups[s.group_code]=request.cookies[COOKIE]
+        return group_info(s)
+
+@app.post("/api/group/close")
+async def close_group(request: Request):
+    s=current(request)
+    async with browse_lock(s):
+        revoke_group(s)
+        return {"closed":True}
+
+def public_group_cart(cart):
+    return {"items":[{k:i[k] for k in ("dish_id","name","price","quantity","subtotal") if k in i}
+                     for i in cart["items"]], "total":cart["total"]}
+
+def group_result(s,cart):
+    return {"profile":{k:s.profile[k] for k in ("city","diet","allergens")},
+            "budget":s.profile["budget"] if s.profile.get("budget_enabled",True) else None,
+            "cart":public_group_cart(cart)}
+
+@app.get("/api/group/state")
+async def guest_group_state(request: Request):
+    s,code=group_session(request)
+    return group_result(s,await browse_tool(s,"view_cart"))
+
+@app.get("/api/group/restaurants")
+async def guest_group_restaurants(request: Request):
+    s,code=group_session(request)
+    return await restaurants_for(s)
+
+@app.get("/api/group/restaurants/{restaurant_id}")
+async def guest_group_menu(restaurant_id: str,request: Request):
+    s,code=group_session(request)
+    return await menu_for(s,restaurant_id)
+
+@app.post("/api/group/add")
+async def guest_group_add(body: GroupAdd, request: Request):
+    s,code=group_session(request)
+    state=await change_session_cart(s,BrowseQuantity(dish_id=body.dish_id,quantity=1),group_code=code)
+    return group_result(s,state["cart"])

@@ -2,7 +2,7 @@
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Twiggy Genie — Food for your mood</title>
-<link rel="stylesheet" href="/static/style.css?v=speed-v1"></head>
+<link rel="stylesheet" href="/static/style.css?v=bonus-v1"></head>
 <body>
 <header>
   <a href="/" class="brand"><span class="logo">✳</span><span>Twiggy<span class="brand-accent">Genie</span></span></a>
@@ -12,6 +12,7 @@
 <main id="workspace" class="browse-mode">
 <section id="browse" class="browse">
 <div class="food-hero"><div><p class="hero-kicker">YOUR NEXT MEAL</p><h1>Find your<br>kind of delicious.</h1><p>Explore local restaurants or let Genie find food for your mood.</p><button id="heroGenie">✳ &nbsp; Ask Genie</button></div><div class="hero-food food-photo" data-food="biryani" role="img" aria-label="Illustrative biryani dish"></div></div>
+<section id="contextBox" class="bonus-box" hidden><h3>Meal ideas for you</h3><p id="contextStatus" class="small muted"></p><div id="contextSuggestions" class="bonus-actions"></div></section>
 <div id="restaurantList"><div class="browse-heading"><div><h2>Explore restaurants</h2><p id="browseCity" class="muted small">Select your delivery city to get started.</p></div><input id="restaurantSearch" type="search" placeholder="Search restaurants or cuisines" aria-label="Search restaurants or cuisines"></div><div id="cuisines" class="cuisine-tabs"></div><p id="browseStatus" class="muted" role="status"></p><div id="restaurantCards" class="restaurant-grid"></div></div>
 <div id="menuView" hidden><button id="backRestaurants" class="secondary">← All restaurants</button><div id="restaurantHeading" class="menu-heading"></div><p class="small muted">Only dishes compatible with your selected diet and listed allergens are shown. Images are illustrative.</p><input id="menuSearch" type="search" placeholder="Search this menu" aria-label="Search menu"><div id="menuCards" class="menu-grid"></div></div>
 </section>
@@ -41,7 +42,7 @@
       <button id="send" type="submit" title="Send message" aria-label="Send message">↑</button>
     </form>
     <div id="voiceStatus" class="voice-status" role="status">Click the microphone and say: Hey Genie, order something spicy.</div>
-    <div class="voice-controls"><label><input id="wakeMode" type="checkbox"> Listen for “Hey Genie”</label><label><input id="speakReplies" type="checkbox"> Read replies aloud</label><button id="stopSpeech" type="button" class="secondary" hidden>Stop reading</button></div>
+    <div class="voice-controls"><label>Voice language <select id="voiceLanguage"><option value="en-IN">English (India)</option><option value="hi-IN">Hindi / Hinglish</option></select></label><label><input id="wakeMode" type="checkbox"> Listen for “Hey Genie”</label><label><input id="speakReplies" type="checkbox"> Read replies aloud</label><button id="stopSpeech" type="button" class="secondary" hidden>Stop reading</button></div>
     <div class="chat-note">No order is placed without your explicit confirmation. Browser speech processing may use an online service.</div>
   </section>
   <aside class="right panel" id="cartPanel">
@@ -49,7 +50,8 @@
     <div id="cart" class="empty">Your cart is empty.</div>
     <div class="total"><span>Total</span><strong id="total">₹0.00</strong></div>
     <div id="budgetNote" class="muted small"></div><div class="customer-box"><div id="customerSummary" class="small muted">Add demo contact details at checkout.</div><button id="editCustomer" class="secondary" type="button">Customer details</button></div><p id="cartFeedback" role="status" class="small"></p>
-    <div class="cart-actions"><button id="preview" class="primary">Preview order</button><button id="clear" class="secondary">Clear cart</button></div>
+    <section class="bonus-box"><h3>Group order</h3><p class="small muted" id="groupHint">Invite friends to add dishes to this cart. Only you can check out.</p><button id="groupStart" class="secondary">Create invite</button><div id="groupControls" hidden><input id="groupLink" readonly aria-label="Group invite link"><div class="bonus-actions"><button id="groupCopy" class="secondary">Copy link</button><button id="groupClose" class="secondary">Close sharing</button></div></div><p class="small" id="groupFeedback" role="status"></p></section>
+<div class="cart-actions"><button id="preview" class="primary">Preview order</button><button id="clear" class="secondary">Clear cart</button></div>
     <hr>
     <div class="section-head"><h2>Delivery</h2></div>
     <div id="tracking" class="empty">Your latest simulated order appears here.</div>
@@ -98,5 +100,5 @@
 <button id="saveGuest" type="submit">Save and continue</button>
 <button id="closeGuest" class="secondary" type="button">Cancel</button>
 </form></dialog>
-<script src="/static/app.js?v=speed-v1" defer></script>
+<script src="/static/app.js?v=bonus-v1" defer></script>
 </body></html>
