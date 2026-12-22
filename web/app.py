@@ -21,7 +21,6 @@ from agent.config import COMMERCE_API_URL
 from agent.conversation import GenieConversation
 from agent.intent_engine import parse_intent
 from web.bonus import normalize_hinglish, context_suggestions, hinglish_reply
-from web.telugu import normalize_telugu, telugu_reply
 from web.contact_service import order_contacts, contact_status_reply
 
 STATIC = Path(__file__).parent / "static"
@@ -102,7 +101,7 @@ class Session:
     terminal_order: dict | None = None
     group_code: str | None = None
     group_expires: float = 0
-    reply_language: str = "en"
+    hinglish_mode: bool = False
 
 
 sessions: dict[str, Session] = {}
@@ -162,7 +161,7 @@ async def same_origin(request: Request, call_next):
         if not direct and origin.rstrip("/") not in allowed:
             return Response("Origin not allowed", status_code=403)
     response = await call_next(request)
-    versioned_static = request.url.path == "/static/cuisine-photos-v1.webp" or (request.url.path in ("/static/style.css", "/static/app.js") and request.query_params.get("v") == "telugu-v1")
+    versioned_static = request.url.path == "/static/cuisine-photos-v1.webp" or (request.url.path in ("/static/style.css", "/static/app.js") and request.query_params.get("v") == "bonus-v1")
     response.headers["Cache-Control"] = "public, max-age=86400" if versioned_static else "no-store"
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
@@ -176,7 +175,7 @@ async def index():
 
 @app.get("/health")
 async def health():
-    return {"status":"healthy", "mode":"mock", "revision":"telugu-v1"}
+    return {"status":"healthy", "mode":"mock", "revision":"bonus-v1"}
 
 
 @app.post("/api/session")
@@ -298,13 +297,9 @@ async def chat(body: ChatRequest, request: Request):
         raise HTTPException(409,"Close group sharing before using Genie chat.")
     if s.manual_mode:
         raise HTTPException(409, "Finish or clear your Browse cart before using Genie chat.")
-    message, telugu, clarification = normalize_telugu(message)
-    if telugu:
-        s.reply_language = "te"
-    else:
-        message, hinglish, clarification = normalize_hinglish(message)
-        if hinglish: s.reply_language = "hi"
-        elif message.lower() not in ("yes","no","confirm","reject","1","2","3","4","5"): s.reply_language = "en"
+    message, hinglish, clarification = normalize_hinglish(message)
+    if hinglish: s.hinglish_mode = True
+    elif message.lower() not in ("yes","no","confirm","reject","1","2","3","4","5"): s.hinglish_mode = False
     if clarification:
         invalidate_browse(s)
         return StreamingResponse(iter([line({"type":"reply","message":clarification,"confirmation_pending":False})]),media_type="application/x-ndjson")
@@ -322,7 +317,7 @@ async def chat(body: ChatRequest, request: Request):
                 s.order_customer = dict(s.customer)
                 s.order_customer_id = s.genie.last_order_id
             # Existing mock agent returns a completed answer, not model tokens.
-            await queue.put({"type":"reply", "message":telugu_reply(result["message"]) if s.reply_language=="te" else hinglish_reply(result["message"]) if s.reply_language=="hi" else result["message"],
+            await queue.put({"type":"reply", "message":hinglish_reply(result["message"]) if s.hinglish_mode else result["message"],
                              "data":result.get("data"),
                              "confirmation_pending":result.get("confirmation_pending", False)})
             try:

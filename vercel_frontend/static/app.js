@@ -185,7 +185,7 @@ async function send(text){
 // Optional wake phrase. Keep the accepted command separate from the name.
 function wakeCommand(text){
   const value=String(text).trim();
-  const match=value.match(/^(?:(?:hey|hi|hello)[,\s]+(?:genie|jeannie|jenny|geni|jini)|(?:हे|हाय)\s+(?:जीनी|जिनी)|(?:హే|హాయ్)\s+(?:జీనీ|జిని|జీని))(?=[\s,.!?:;]|$)[\s,.!?:;]*/i);
+  const match=value.match(/^(?:(?:hey|hi|hello)[,\s]+(?:genie|jeannie|jenny|geni|jini)|(?:हे|हाय)\s+(?:जीनी|जिनी))(?=[\s,.!?:;]|$)[\s,.!?:;]*/i);
   return {matched:Boolean(match),command:match?value.slice(match[0].length).trim():value};
 }
 function normalizeVoice(text){
@@ -272,10 +272,8 @@ function readReply(text){
   if(!$("speakReplies").checked||!synth||!window.SpeechSynthesisUtterance)return;
   stopReading();
   const speech=new SpeechSynthesisUtterance(text);
-  speech.lang=/[\u0c00-\u0c7f]/.test(text)?"te-IN":"en-IN";speech.rate=.96;
-  const voices=synth.getVoices();
-  const voice=voices.find(v=>v.lang.toLowerCase()===speech.lang.toLowerCase())||voices.find(v=>v.lang.toLowerCase().startsWith(speech.lang.slice(0,2)));
-  if(speech.lang==="te-IN"&&!voice){$("voiceStatus").textContent="Telugu speech voice is not available on this device. Read the reply in the chat.";return;}
+  speech.lang="en-IN";speech.rate=.96;
+  const voice=synth.getVoices().find(v=>v.lang==="en-IN");
   if(voice)speech.voice=voice;
   $("stopSpeech").hidden=false;
   speech.onend=speech.onerror=()=>{$("stopSpeech").hidden=true;};
